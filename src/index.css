@@ -1,0 +1,182 @@
+@import url('https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;0,600;0,700;1,400&family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@300;400;500;600&family=Orbitron:wght@400;600;800;900&family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&family=Space+Grotesk:wght@300;400;500;600;700&display=swap');
+@import "tailwindcss";
+
+@theme {
+  --font-sans: var(--font-body), "Inter", ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--font-heading), "Space Grotesk", "Plus Jakarta Sans", sans-serif;
+  --font-mono: var(--font-mono), "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+  
+  --color-bg-color: var(--bg-color);
+  --color-background-color: var(--bg-color);
+  --color-surface-color: var(--surface-color);
+  --color-surface-hover-color: var(--surface-hover-color);
+  --color-primary-text-color: var(--primary-text-color);
+  --color-secondary-text-color: var(--secondary-text-color);
+  --color-accent-color: var(--accent-color);
+  --color-accent-hover-color: var(--accent-hover-color);
+  --color-border-color: var(--border-color);
+  --color-glass-bg: var(--glass-bg);
+  --color-glass-border: var(--glass-border);
+  --color-shadow-color: var(--shadow-color);
+  
+  --radius-theme-card: var(--radius-card);
+  --radius-theme-button: var(--radius-button);
+  --radius-theme-badge: var(--radius-badge);
+  
+  --shadow-theme-card: var(--shadow-card);
+  --shadow-theme-card-hover: var(--shadow-card-hover);
+  --shadow-theme-button: var(--shadow-button);
+  --shadow-theme-glow: var(--shadow-glow);
+
+  /* Maintain full compatibility with existing code mapping styles */
+  --color-primary-dark: var(--bg-color);
+  --color-bg-light: var(--bg-color);
+  --color-border-subtle: var(--border-color);
+  --color-primary-heading: var(--primary-text-color);
+  --color-body-text: var(--secondary-text-color);
+  --color-secondary-text: var(--secondary-text-color);
+  --color-accent-orange: var(--accent-color);
+  --color-hover-accent: var(--accent-hover-color);
+}
+
+@layer base {
+  body {
+    background-color: var(--bg-color);
+    color: var(--primary-text-color);
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+    overflow-x: hidden;
+  }
+  
+  /* Apply hardware accelerated transitions for seamless theme morphing */
+  *, *::before, *::after {
+    transition-property: background-color, border-color, text-decoration-color, fill, stroke, opacity, box-shadow, transform, border-radius, letter-spacing, font-family, font-weight;
+    transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
+    transition-duration: 400ms;
+  }
+}
+
+/* Cyberpunk decorative utilities */
+.cyber-hud-grid {
+  background-size: 30px 30px;
+  background-image: 
+    linear-gradient(to right, rgba(0, 255, 255, 0.04) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(0, 255, 255, 0.04) 1px, transparent 1px);
+}
+
+.cyber-scanlines {
+  background: linear-gradient(
+    rgba(18, 16, 16, 0) 50%, 
+    rgba(0, 0, 0, 0.25) 50%
+  );
+  background-size: 100% 4px;
+}
+
+@keyframes glitch-anim {
+  0% { transform: translate(0) }
+  20% { transform: translate(-2px, 2px) }
+  40% { transform: translate(-2px, -2px) }
+  60% { transform: translate(2px, 2px) }
+  80% { transform: translate(2px, -2px) }
+  100% { transform: translate(0) }
+}
+
+.animate-glitch {
+  animation: glitch-anim 1s infinite linear alternate-reverse;
+}
+
+/* Luxury decorative utilities */
+.luxury-gold-gradient {
+  background: linear-gradient(135deg, #C5A059 0%, #E4C58F 50%, #C5A059 100%);
+}
+
+.luxury-text-gold {
+  background: linear-gradient(135deg, #A8823D 0%, #E4C58F 50%, #C5A059 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+/* Glassmorphism */
+.glassmorphic {
+  background: var(--glass-bg);
+  border: 1px solid var(--glass-border);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+}
+
+/* Loop marquee animation */
+@keyframes marquee {
+  0% { transform: translateX(0%); }
+  100% { transform: translateX(-50%); }
+}
+
+.animate-marquee {
+  display: flex;
+  width: max-content;
+  animation: marquee 35s linear infinite;
+}
+
+.animate-marquee:hover {
+  animation-play-state: paused;
+}
+
+/* Custom scrollbar for developer aesthetics */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: var(--accent-color);
+  opacity: 0.3;
+  border-radius: 3px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: var(--accent-hover-color);
+}
+
+/* Hardware-accelerated Rotating Border Glow component classes */
+@keyframes border-glow-rotate {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.border-glow-wrapper {
+  position: relative;
+  overflow: hidden;
+  padding: 2px; /* Outer border thickness */
+}
+
+.border-glow-element {
+  position: absolute;
+  top: -150%;
+  left: -150%;
+  width: 400%;
+  height: 400%;
+  background: conic-gradient(
+    from 0deg,
+    transparent 0%,
+    transparent 40%,
+    var(--accent-color) 50%,
+    transparent 60%,
+    transparent 100%
+  );
+  animation: border-glow-rotate 6s linear infinite;
+  pointer-events: none;
+  z-index: 0;
+  will-change: transform;
+}
+
+.border-glow-content {
+  position: relative;
+  z-index: 10;
+  width: 100%;
+  height: 100%;
+}
+

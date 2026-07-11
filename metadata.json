@@ -1,0 +1,6 @@
+{
+  "name": "DevEngine Agency Website",
+  "description": "Premium, developer-centric web and app development agency website inspired by SpecifyApp aesthetic, featuring bento grids, custom interactive showcases, and high-converting micro-forms.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
