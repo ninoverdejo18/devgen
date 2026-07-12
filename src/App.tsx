@@ -1,4 +1,4 @@
-import React, { useRef } from "react";
+import React, { useRef, useEffect } from "react";
 import Navbar from "./components/Navbar";
 import Hero from "./components/Hero";
 import BentoGrid from "./components/BentoGrid";
@@ -9,19 +9,54 @@ import ClosingCTA from "./components/ClosingCTA";
 import { useTheme } from "./themes/ThemeProvider";
 import { ExternalLink } from "lucide-react";
 import { motion } from "motion/react";
+import Lenis from "lenis";
 
 function MainAppContent() {
   const formRef = useRef<HTMLDivElement | null>(null);
+  const lenisRef = useRef<Lenis | null>(null);
   const { currentTheme, activeThemeId } = useTheme();
+
+  useEffect(() => {
+    const lenis = new Lenis({
+      lerp: 0.07, // Custom linear interpolation for that classic, premium Locomotive inertia feel
+      wheelMultiplier: 0.9, // Balanced scroll speed sensitivity
+      orientation: "vertical",
+      gestureOrientation: "vertical",
+      smoothWheel: true,
+    });
+
+    lenisRef.current = lenis;
+
+    function raf(time: number) {
+      lenis.raf(time);
+      requestAnimationFrame(raf);
+    }
+
+    requestAnimationFrame(raf);
+
+    return () => {
+      lenis.destroy();
+      lenisRef.current = null;
+    };
+  }, []);
 
   // Helper function to smooth scroll to the closing CTA form
   const handleScrollToForm = () => {
-    formRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+    if (lenisRef.current && formRef.current) {
+      lenisRef.current.scrollTo(formRef.current);
+    } else {
+      formRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+    }
   };
 
   // Helper function to smooth scroll to methodology/how-we-work
   const handleScrollToMethodology = () => {
-    document.getElementById("how-we-work")?.scrollIntoView({ behavior: "smooth", block: "start" });
+    const target = document.getElementById("how-we-work");
+    if (lenisRef.current && target) {
+      lenisRef.current.scrollTo(target);
+    } else {
+      target?.scrollIntoView({ behavior: "smooth", block: "start" });
+    }
   };
 
   return (
@@ -52,11 +87,11 @@ function MainAppContent() {
         {/* 7. High-Glow Tech Stack Grid */}
         <TechStack />
 
-        {/* 8. Dark Closing 2-Step Lead Capture Form */}
-        <ClosingCTA formRef={formRef} />
-
         {/* 6. Testimonial Swipe Showcase */}
         <Testimonials />
+
+        {/* 8. Dark Closing 2-Step Lead Capture Form */}
+        <ClosingCTA formRef={formRef} />
       </main>
 
       {/* 9. Dynamic Developer-Centric Theme-Aware Footer */}

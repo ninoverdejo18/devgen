@@ -85,7 +85,7 @@ export default function ClosingCTA({ formRef }: ClosingCTAProps) {
               }}
             >
               Ready to build <br />
-              something <span className="text-accent-color animate-pulse">undeniable?</span>
+              something <span className={`${activeThemeId === "light" ? "text-purple-600" : "text-sky-400"} font-bold`}>undeniable?</span>
             </h2>
             <p className="mt-6 text-sm text-secondary-text-color font-light leading-relaxed max-w-md">
               Secure an elite engineering squad. Fill out our lightweight structural scope selector to instantly queue your project requirements into our compile pipeline.

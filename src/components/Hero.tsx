@@ -284,7 +284,7 @@ export default function Hero({ onPrimaryClick, onSecondaryClick }: HeroProps) {
             <span className="bg-gradient-to-r from-white via-neutral-100 to-neutral-300 bg-clip-text text-transparent block font-extrabold tracking-tight">
               Designing & Developing
             </span>
-            <span className="text-accent-color/90 text-lg sm:text-2xl md:text-3xl lg:text-4xl block mt-4 font-semibold tracking-wider uppercase font-mono">
+            <span className="text-sky-300 text-lg sm:text-2xl md:text-3xl lg:text-4xl block mt-4 font-semibold tracking-wider uppercase font-mono">
               next-generation software solutions
             </span>
           </span>

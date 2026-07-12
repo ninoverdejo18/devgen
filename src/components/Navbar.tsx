@@ -72,11 +72,9 @@ export default function Navbar({ onContactClick }: NavbarProps) {
       case "dark":
       default:
         return (
-          <div className="flex items-center gap-2.5">
+          <div className="flex items-center gap-2 font-sans text-sm font-bold tracking-tight text-primary-text-color">
             <img src="/D-logo.svg" alt="D" className="h-6 w-6 object-contain block p-0 m-0 border-0" />
-            <span className="font-sans text-sm font-bold tracking-tight text-primary-text-color">
-              DEVENGINE <span className="text-accent-color">LABS</span>
-            </span>
+            <span>DEVENGINE</span>
           </div>
         );
     }

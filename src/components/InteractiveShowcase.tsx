@@ -12,6 +12,15 @@ type TabId = "wireframe" | "uidesign" | "code";
 export default function InteractiveShowcase() {
   const { currentTheme, activeThemeId } = useTheme();
   const [activeTab, setActiveTab] = useState<TabId>("uidesign");
+  const [coords, setCoords] = useState({ x: 50, y: 50 });
+  const [isHovered, setIsHovered] = useState(false);
+
+  const handleMouseMove = (e: React.MouseEvent<HTMLDivElement>) => {
+    const rect = e.currentTarget.getBoundingClientRect();
+    const x = ((e.clientX - rect.left) / rect.width) * 100;
+    const y = ((e.clientY - rect.top) / rect.height) * 100;
+    setCoords({ x, y });
+  };
 
   // Project mockup content
   const sampleCard = {
@@ -170,7 +179,27 @@ export function PortfolioWidget({ title, metric, change }: PortfolioWidgetProps)
           </div>
 
           {/* Right Side: Dynamic Display Panel */}
-          <div className="lg:col-span-7 w-full h-[440px] flex items-center justify-center rounded-2xl bg-surface-color relative shadow-sm overflow-hidden transition-colors duration-400">
+          <div 
+            className="lg:col-span-7 w-full h-[440px] flex items-center justify-center rounded-2xl bg-surface-color relative shadow-sm overflow-hidden transition-colors duration-400 cursor-crosshair"
+            onMouseMove={handleMouseMove}
+            onMouseEnter={() => setIsHovered(true)}
+            onMouseLeave={() => setIsHovered(false)}
+          >
+            {/* Interactive HUD Overlay */}
+            {isHovered && (
+              <div className="absolute inset-0 pointer-events-none z-10 overflow-hidden">
+                {/* Vertical Crosshair Line */}
+                <div 
+                  className="absolute top-0 bottom-0 w-px bg-accent-color/30 transition-all duration-75"
+                  style={{ left: `${coords.x}%` }}
+                />
+                {/* Horizontal Crosshair Line */}
+                <div 
+                  className="absolute left-0 right-0 h-px bg-accent-color/30 transition-all duration-75"
+                  style={{ top: `${coords.y}%` }}
+                />
+              </div>
+            )}
             
             <AnimatePresence mode="wait">
               
@@ -189,6 +218,11 @@ export function PortfolioWidget({ title, metric, change }: PortfolioWidgetProps)
                     alt="Wireframe design phase mockup"
                     className="w-full h-full object-cover"
                     referrerPolicy="no-referrer"
+                    style={{
+                      transform: isHovered ? "scale(1.2)" : "scale(1)",
+                      transformOrigin: `${coords.x}% ${coords.y}%`,
+                      transition: isHovered ? "transform 0.08s ease-out" : "transform 0.3s ease-out"
+                    }}
                   />
                 </motion.div>
               )}
@@ -208,6 +242,11 @@ export function PortfolioWidget({ title, metric, change }: PortfolioWidgetProps)
                     alt="High-fidelity UI design mockup"
                     className="w-full h-full object-cover"
                     referrerPolicy="no-referrer"
+                    style={{
+                      transform: isHovered ? "scale(1.2)" : "scale(1)",
+                      transformOrigin: `${coords.x}% ${coords.y}%`,
+                      transition: isHovered ? "transform 0.08s ease-out" : "transform 0.3s ease-out"
+                    }}
                   />
                 </motion.div>
               )}
@@ -227,6 +266,11 @@ export function PortfolioWidget({ title, metric, change }: PortfolioWidgetProps)
                     alt="Production code snippet phase"
                     className="w-full h-full object-cover"
                     referrerPolicy="no-referrer"
+                    style={{
+                      transform: isHovered ? "scale(1.2)" : "scale(1)",
+                      transformOrigin: `${coords.x}% ${coords.y}%`,
+                      transition: isHovered ? "transform 0.08s ease-out" : "transform 0.3s ease-out"
+                    }}
                   />
                 </motion.div>
               )}
