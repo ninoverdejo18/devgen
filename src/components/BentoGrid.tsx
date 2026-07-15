@@ -94,22 +94,20 @@ export default function BentoGrid() {
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         
         {/* Section Header */}
-        <div className="mb-12">
-          <div className="text-left">
-            <h2 
-              className="text-3xl font-bold tracking-tight text-primary-text-color sm:text-4xl"
-              style={{ 
-                fontFamily: "var(--font-heading)",
-                letterSpacing: currentTheme.typography.letterSpacingHeading,
-                textTransform: currentTheme.typography.uppercaseHeadings ? "uppercase" : "none",
-              }}
-            >
-              Our Engineering Services
-            </h2>
-            <p className="font-sans text-xs sm:text-sm text-secondary-text-color max-w-2xl text-left font-light leading-relaxed mt-4">
-              Asymmetric system architectures engineered for high-throughput desktop applications, fluid client interfaces, and zero-latency cloud backends.
-            </p>
-          </div>
+        <div className="text-left mb-16">
+          <h2 
+            className="text-3xl font-bold tracking-tight text-primary-text-color sm:text-4xl"
+            style={{ 
+              fontFamily: "var(--font-heading)",
+              letterSpacing: currentTheme.typography.letterSpacingHeading,
+              textTransform: currentTheme.typography.uppercaseHeadings ? "uppercase" : "none",
+            }}
+          >
+            Our Engineering Services
+          </h2>
+          <p className="mt-3 font-sans text-sm text-secondary-text-color max-w-4xl font-light leading-relaxed">
+            Asymmetric system architectures engineered for high-throughput desktop applications, fluid client interfaces, and zero-latency cloud backends.
+          </p>
         </div>
 
         {/* Bento Grid Container */}

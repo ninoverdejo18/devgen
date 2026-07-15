@@ -2,6 +2,7 @@ import React, { useState } from "react";
 import { ArrowRight, ArrowLeft, Send, Sparkles, Terminal, Check } from "lucide-react";
 import { motion, AnimatePresence } from "motion/react";
 import { useTheme } from "../themes/ThemeProvider";
+import { addLead } from "../utils/leads";
 
 interface ClosingCTAProps {
   formRef: React.RefObject<HTMLDivElement | null>;
@@ -15,6 +16,7 @@ export default function ClosingCTA({ formRef }: ClosingCTAProps) {
   const [email, setEmail] = useState<string>("");
   const [name, setName] = useState<string>("");
   const [errorMsg, setErrorMsg] = useState<string>("");
+  const [createdLead, setCreatedLead] = useState<any>(null);
 
   const projectOptions = [
     { label: "Web Platform", desc: "Next.js & API backend" },
@@ -56,6 +58,14 @@ export default function ClosingCTA({ formRef }: ClosingCTAProps) {
       return;
     }
     setErrorMsg("");
+    const lead = addLead({
+      name,
+      email,
+      projectType,
+      budget,
+      notes: ""
+    });
+    setCreatedLead(lead);
     setStep(3); // Render JSON/Terminal compile success block
   };
 
@@ -302,7 +312,7 @@ export default function ClosingCTA({ formRef }: ClosingCTAProps) {
                       </div>
                     </div>
 
-                    {/* Compiled Payload Terminal */}
+                     {/* Compiled Payload Terminal */}
                     <div className="rounded-lg border border-border-color bg-bg-color p-4 transition-colors">
                       <div className="flex items-center justify-between border-b border-border-color pb-2 mb-3 text-[9px] text-secondary-text-color font-bold">
                         <span>Project Manifest</span>
@@ -310,7 +320,16 @@ export default function ClosingCTA({ formRef }: ClosingCTAProps) {
                       </div>
                       
                       <pre className="text-accent-color leading-relaxed overflow-x-auto font-mono text-[9px] font-bold">
-                        <code>{`{
+                        <code>{createdLead ? JSON.stringify({
+                          id: createdLead.id,
+                          client_name: createdLead.name,
+                          contact_endpoint: createdLead.email,
+                          specification_tier: createdLead.projectType,
+                          allocated_budget: createdLead.budget,
+                          timestamp: createdLead.timestamp,
+                          checksum: createdLead.checksum,
+                          queue_priority: createdLead.queuePriority
+                        }, null, 2) : `{
   "client_name": "${name}",
   "contact_endpoint": "${email}",
   "specification_tier": "${projectType}",

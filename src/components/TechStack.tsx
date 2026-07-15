@@ -269,7 +269,7 @@ export default function TechStack() {
               Tech Stack Matrix
             </h2>
             <p className="font-sans text-xs sm:text-sm text-secondary-text-color max-w-2xl text-left font-light leading-relaxed mt-4">
-              Hover over elements to inspect our optimized software dependencies. We bypass unstable stacks in favor of high-throughput standards.
+              Inspect our optimized software dependencies. We bypass unstable stacks in favor of high-throughput standards.
             </p>
           </div>
         </div>
@@ -313,24 +313,14 @@ export default function TechStack() {
               {techItems[activeCategory].map((tech) => (
                 <div
                   key={tech.name}
-                  className="group relative border border-border-color bg-surface-color p-5 sm:p-6 text-left transition-all duration-300 hover:border-accent-color shadow-theme-card"
+                  className="relative border border-border-color bg-surface-color p-5 sm:p-6 text-left shadow-theme-card"
                   style={{
                     borderRadius: "var(--radius-card)",
-                    // Custom glow attributes
-                    "--hover-glow": tech.glow,
-                    "--hover-border-glow": tech.borderGlow,
-                  } as React.CSSProperties}
+                  }}
                 >
-                  {/* CSS-based brand glow element */}
-                  <div className="absolute inset-0 opacity-0 group-hover:opacity-100 transition-opacity duration-300 pointer-events-none blur-xl"
-                       style={{ 
-                         backgroundColor: activeThemeId === "light" ? "transparent" : tech.glow,
-                         borderRadius: "var(--radius-card)"
-                       }} />
-                  
                   <div className="relative z-10 flex items-start gap-4">
                     {/* Badge */}
-                    <div className="h-10 w-10 shrink-0 transition-transform group-hover:scale-105">
+                    <div className="h-10 w-10 shrink-0">
                       {renderTechLogo(tech.code)}
                     </div>
 
@@ -348,12 +338,6 @@ export default function TechStack() {
                       </p>
                     </div>
                   </div>
-
-                  {/* Speed rating flash icon */}
-                  <div className="absolute bottom-3 right-3 opacity-0 group-hover:opacity-45 transition-opacity duration-300">
-                    <Zap className="h-3 w-3 text-accent-color animate-pulse" />
-                  </div>
-
                 </div>
               ))}
             </motion.div>
