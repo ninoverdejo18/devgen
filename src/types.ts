@@ -1,4 +1,4 @@
-export type UserRole = 'Owner' | 'Admin' | 'Project Manager' | 'Developer' | 'Designer' | 'QA' | 'Client';
+export type UserRole = 'Owner' | 'Admin' | 'Project Manager' | 'Member' | 'Client';
 
 export interface Profile {
   id: string;
@@ -99,7 +99,7 @@ export interface Task {
 export interface TeamMember {
   id: string;
   name: string;
-  role: 'Owner' | 'Admin' | 'Project Manager' | 'Developer' | 'Designer' | 'QA';
+  role: 'Owner' | 'Admin' | 'Project Manager' | 'Member';
   email: string;
   phone?: string;
   assignedProjects?: string[]; // project ids

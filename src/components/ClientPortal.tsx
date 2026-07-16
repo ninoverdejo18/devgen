@@ -56,7 +56,16 @@ export default function ClientPortal({ clientName, email, clientId, onLogout, on
             .from("profiles")
             .update({ name: profileName.trim() })
             .eq("id", user.id);
-          if (profileErr) throw profileErr;
+          
+          if (profileErr && (profileErr.message.includes("column") || profileErr.code === "42703")) {
+            const { error: profileFallbackErr } = await supabase
+              .from("profiles")
+              .update({ full_name: profileName.trim() })
+              .eq("id", user.id);
+            if (profileFallbackErr) throw profileFallbackErr;
+          } else if (profileErr) {
+            throw profileErr;
+          }
 
           await supabase
             .from("clients")
@@ -208,11 +217,11 @@ export default function ClientPortal({ clientName, email, clientId, onLogout, on
 
       {/* Primary Top Bar */}
       <header className="sticky top-0 z-40 bg-surface-color/80 backdrop-blur-md border-b border-border-color">
-        <div className="max-w-7xl mx-auto px-4 sm:px-8 h-16 flex items-center justify-between">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between">
           
           {/* Logo */}
           <div className="flex items-center gap-2">
-            <div className="h-7 w-7 rounded bg-accent-color flex items-center justify-center text-background-color font-sans font-black text-sm tracking-tighter">D</div>
+            <img src="/D-logo.svg" alt="D" className="h-7 w-7 object-contain block p-0 m-0 border-0" />
             <span className="font-mono text-[10px] font-bold tracking-widest uppercase text-primary-text-color hidden sm:inline">DEVGEN // PORTAL</span>
           </div>
 
@@ -236,10 +245,10 @@ export default function ClientPortal({ clientName, email, clientId, onLogout, on
         </div>
       </header>
 
-      <main className="max-w-7xl mx-auto px-4 sm:px-8 mt-8 relative z-10">
+      <main className="max-w-7xl mx-auto px-4 sm:px-6 mt-6 relative z-10">
         
         {/* Portal Greeting Banner */}
-        <div className="mb-8">
+        <div className="mb-6">
           <h1 
             className="text-2xl sm:text-3xl font-bold tracking-tight text-primary-text-color"
             style={{ fontFamily: "var(--font-heading)", letterSpacing: "-0.02em" }}
@@ -252,7 +261,7 @@ export default function ClientPortal({ clientName, email, clientId, onLogout, on
         </div>
 
         {/* Navigation Tabs */}
-        <div className="flex items-center gap-1 overflow-x-auto pb-2 mb-6 border-b border-border-color/60 font-mono text-[10px] uppercase tracking-wider font-bold">
+        <div className="flex items-center gap-1 overflow-x-auto pb-2 mb-5 border-b border-b-border-color/60 font-mono text-[10px] uppercase tracking-wider font-bold">
           <button
             onClick={() => setActiveTab("overview")}
             className={`px-4 py-2 border-b-2 transition-all cursor-pointer whitespace-nowrap ${activeTab === "overview" ? "border-accent-color text-accent-color" : "border-transparent text-secondary-text-color hover:text-primary-text-color"}`}
@@ -300,11 +309,11 @@ export default function ClientPortal({ clientName, email, clientId, onLogout, on
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: -10 }}
               transition={{ duration: 0.2 }}
-              className="space-y-6"
+              className="space-y-5"
             >
               {/* Stats Cards */}
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-                <div className="bg-surface-color border border-border-color p-5 rounded-xl">
+                <div className="bg-surface-color border border-border-color p-4.5 rounded-xl">
                   <div className="flex justify-between items-start mb-2 text-secondary-text-color">
                     <span className="font-mono text-[9px] font-bold uppercase tracking-wider">PROJECTS ENROLLED</span>
                     <Folder className="h-4 w-4 text-accent-color" />
@@ -313,7 +322,7 @@ export default function ClientPortal({ clientName, email, clientId, onLogout, on
                   <p className="text-[10px] text-secondary-text-color mt-1">Active development pipelines</p>
                 </div>
 
-                <div className="bg-surface-color border border-border-color p-5 rounded-xl">
+                <div className="bg-surface-color border border-border-color p-4.5 rounded-xl">
                   <div className="flex justify-between items-start mb-2 text-secondary-text-color">
                     <span className="font-mono text-[9px] font-bold uppercase tracking-wider">CUMULATIVE BOOKINGS</span>
                     <DollarSign className="h-4 w-4 text-emerald-500" />
@@ -322,7 +331,7 @@ export default function ClientPortal({ clientName, email, clientId, onLogout, on
                   <p className="text-[10px] text-secondary-text-color mt-1">Total contract value</p>
                 </div>
 
-                <div className="bg-surface-color border border-border-color p-5 rounded-xl">
+                <div className="bg-surface-color border border-border-color p-4.5 rounded-xl">
                   <div className="flex justify-between items-start mb-2 text-secondary-text-color">
                     <span className="font-mono text-[9px] font-bold uppercase tracking-wider">OUTSTANDING INVOICES</span>
                     <DollarSign className="h-4 w-4 text-amber-500" />
@@ -331,7 +340,7 @@ export default function ClientPortal({ clientName, email, clientId, onLogout, on
                   <p className="text-[10px] text-secondary-text-color mt-1">Unpaid balances awaiting review</p>
                 </div>
 
-                <div className="bg-surface-color border border-border-color p-5 rounded-xl">
+                <div className="bg-surface-color border border-border-color p-4.5 rounded-xl">
                   <div className="flex justify-between items-start mb-2 text-secondary-text-color">
                     <span className="font-mono text-[9px] font-bold uppercase tracking-wider">SIGNED CONTRACTS</span>
                     <FileText className="h-4 w-4 text-accent-color" />
@@ -404,7 +413,7 @@ export default function ClientPortal({ clientName, email, clientId, onLogout, on
                   </div>
 
                   {projects.length > 1 && (
-                    <div className="mt-6 pt-4 border-t border-border-color/40">
+                    <div className="mt-4 pt-3.5 border-t border-border-color/40">
                       <label className="block font-mono text-[8px] font-bold uppercase tracking-wider text-secondary-text-color mb-1.5">Select Project Profile</label>
                       <select 
                         className="bg-bg-color border border-border-color p-2 rounded text-xs text-primary-text-color focus:outline-none focus:border-accent-color"
@@ -423,9 +432,9 @@ export default function ClientPortal({ clientName, email, clientId, onLogout, on
                 </div>
 
                 {/* Status Timeline History log */}
-                <div className="bg-surface-color border border-border-color p-6 rounded-xl flex flex-col justify-between">
+                <div className="bg-surface-color border border-border-color p-5 rounded-xl flex flex-col justify-between">
                   <div>
-                    <div className="flex items-center justify-between pb-3 border-b border-border-color/60 mb-5 font-mono text-[9px] font-bold text-secondary-text-color">
+                    <div className="flex items-center justify-between pb-2.5 border-b border-border-color/60 mb-4 font-mono text-[9px] font-bold text-secondary-text-color">
                       <span className="uppercase text-accent-color">WORKFLOW_TIMELINE</span>
                       <span className="uppercase text-amber-500">AUDIT_LOG</span>
                     </div>
@@ -435,7 +444,7 @@ export default function ClientPortal({ clientName, email, clientId, onLogout, on
                         No workflow adjustments logged. Waiting for pipeline changes.
                       </div>
                     ) : (
-                      <div className="space-y-4 max-h-64 overflow-y-auto pr-1">
+                      <div className="space-y-3.5 max-h-64 overflow-y-auto pr-1">
                         {projectHistory.map((hist, idx) => (
                           <div key={hist.id} className="relative pl-5 pb-1 border-l border-border-color last:pb-0">
                             {/* Dot */}
@@ -457,7 +466,7 @@ export default function ClientPortal({ clientName, email, clientId, onLogout, on
                       </div>
                     )}
                   </div>
-                  <div className="pt-4 border-t border-border-color/40 text-[9px] font-mono text-secondary-text-color/60">
+                  <div className="pt-3 border-t border-border-color/40 text-[9px] font-mono text-secondary-text-color/60">
                     * Workflow log updates are generated automatically by PM state machines.
                   </div>
                 </div>
@@ -474,10 +483,10 @@ export default function ClientPortal({ clientName, email, clientId, onLogout, on
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: -10 }}
               transition={{ duration: 0.2 }}
-              className="space-y-6"
+              className="space-y-5"
             >
-              <div className="bg-surface-color border border-border-color rounded-xl p-6">
-                <div className="pb-4 border-b border-border-color mb-5">
+              <div className="bg-surface-color border border-border-color rounded-xl p-5">
+                <div className="pb-3 border-b border-border-color mb-4">
                   <h2 className="font-sans font-bold text-lg text-primary-text-color">Project Profiles</h2>
                   <p className="text-[11px] text-secondary-text-color mt-0.5">Comprehensive scoping, tracking details, and production timelines.</p>
                 </div>
@@ -487,9 +496,9 @@ export default function ClientPortal({ clientName, email, clientId, onLogout, on
                     No active projects found.
                   </div>
                 ) : (
-                  <div className="space-y-8">
+                  <div className="space-y-5">
                     {projects.map((proj) => (
-                      <div key={proj.id} className="border border-border-color/80 p-5 rounded-lg bg-bg-color/30 space-y-4">
+                      <div key={proj.id} className="border border-border-color/80 p-4 rounded-lg bg-bg-color/30 space-y-3.5">
                         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
                           <div>
                             <span className="inline-block px-2.5 py-0.5 bg-accent-color/10 border border-accent-color/20 text-accent-color font-mono text-[8px] font-bold uppercase tracking-widest rounded-full mb-1">
@@ -529,7 +538,7 @@ export default function ClientPortal({ clientName, email, clientId, onLogout, on
                         </div>
 
                         {/* Meta parameters */}
-                        <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 pt-4 border-t border-border-color/40 text-xs">
+                        <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 pt-3.5 border-t border-border-color/40 text-xs">
                           <div>
                             <span className="block font-mono text-[8px] font-bold text-secondary-text-color uppercase mb-0.5">Start Date</span>
                             <span className="font-medium text-primary-text-color">{proj.startDate}</span>
@@ -549,7 +558,7 @@ export default function ClientPortal({ clientName, email, clientId, onLogout, on
                         </div>
 
                         {proj.notes && (
-                          <div className="bg-surface-color border border-border-color/60 p-3.5 rounded text-xs">
+                          <div className="bg-surface-color border border-border-color/60 p-3 rounded text-xs">
                             <span className="block font-mono text-[8px] font-bold text-secondary-text-color uppercase mb-1">PM Project Updates</span>
                             <p className="text-secondary-text-color font-light leading-relaxed">{proj.notes}</p>
                           </div>
@@ -570,10 +579,10 @@ export default function ClientPortal({ clientName, email, clientId, onLogout, on
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: -10 }}
               transition={{ duration: 0.2 }}
-              className="space-y-6"
+              className="space-y-5"
             >
-              <div className="bg-surface-color border border-border-color rounded-xl p-6">
-                <div className="pb-4 border-b border-border-color mb-5">
+              <div className="bg-surface-color border border-border-color rounded-xl p-5">
+                <div className="pb-3 border-b border-border-color mb-4">
                   <h2 className="font-sans font-bold text-lg text-primary-text-color">Legal Documents & SOWs</h2>
                   <p className="text-[11px] text-secondary-text-color mt-0.5">Track sign-offs, Master Services Agreements, and statements of work.</p>
                 </div>
@@ -600,14 +609,14 @@ export default function ClientPortal({ clientName, email, clientId, onLogout, on
                           const proj = projects.find(p => p.id === con.projectId);
                           return (
                             <tr key={con.id} className="hover:bg-surface-hover-color/30 transition-colors">
-                              <td className="py-4 pr-3">
+                              <td className="py-3 pr-3">
                                 <div className="font-bold text-primary-text-color">{con.name}</div>
                                 <div className="text-[10px] text-secondary-text-color font-light mt-0.5">Project: {proj?.name || "Global Scope"}</div>
                               </td>
-                              <td className="py-4 pr-3 font-mono text-[10px] text-secondary-text-color/90">
+                              <td className="py-3 pr-3 font-mono text-[10px] text-secondary-text-color/90">
                                 {con.fileName || "N/A"}
                               </td>
-                              <td className="py-4 pr-3">
+                              <td className="py-3 pr-3">
                                 <span className={`px-2 py-0.5 text-[9px] font-mono font-bold uppercase rounded ${
                                   con.status === "Signed" ? "bg-emerald-950/40 border border-emerald-900/50 text-emerald-400" :
                                   con.status === "Sent" ? "bg-indigo-950/40 border border-indigo-900/50 text-indigo-400" :
@@ -616,13 +625,13 @@ export default function ClientPortal({ clientName, email, clientId, onLogout, on
                                   {con.status}
                                 </span>
                               </td>
-                              <td className="py-4 pr-3 font-mono text-[10px] text-secondary-text-color">
+                              <td className="py-3 pr-3 font-mono text-[10px] text-secondary-text-color">
                                 {con.signedDate ? new Date(con.signedDate).toLocaleDateString() : "-"}
                               </td>
-                              <td className="py-4 pr-3 font-mono text-[10px] text-secondary-text-color">
+                              <td className="py-3 pr-3 font-mono text-[10px] text-secondary-text-color">
                                 {con.expiryDate ? new Date(con.expiryDate).toLocaleDateString() : "-"}
                               </td>
-                              <td className="py-4 text-right">
+                              <td className="py-3 text-right">
                                 <a 
                                   href={`#view-file-${con.id}`}
                                   className="inline-flex items-center gap-1.5 px-2.5 py-1.5 bg-accent-color/10 border border-accent-color/20 text-accent-color font-mono text-[9px] font-bold uppercase tracking-wider hover:bg-accent-color/20"
@@ -654,10 +663,10 @@ export default function ClientPortal({ clientName, email, clientId, onLogout, on
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: -10 }}
               transition={{ duration: 0.2 }}
-              className="space-y-6"
+              className="space-y-5"
             >
-              <div className="bg-surface-color border border-border-color rounded-xl p-6">
-                <div className="pb-4 border-b border-border-color mb-5">
+              <div className="bg-surface-color border border-border-color rounded-xl p-5">
+                <div className="pb-3 border-b border-border-color mb-4">
                   <h2 className="font-sans font-bold text-lg text-primary-text-color">Billing Statements & Receipts</h2>
                   <p className="text-[11px] text-secondary-text-color mt-0.5">Access history of issued financial transactions and payments.</p>
                 </div>
@@ -684,20 +693,20 @@ export default function ClientPortal({ clientName, email, clientId, onLogout, on
                           const proj = projects.find(p => p.id === inv.projectId);
                           return (
                             <tr key={inv.id} className="hover:bg-surface-hover-color/30 transition-colors">
-                              <td className="py-4 pr-3 font-mono text-xs text-primary-text-color font-bold">
+                              <td className="py-3 pr-3 font-mono text-xs text-primary-text-color font-bold">
                                 {inv.id}
                                 <div className="font-sans font-light text-[10px] text-secondary-text-color mt-0.5">Project: {proj?.name || "General Consulting"}</div>
                               </td>
-                              <td className="py-4 pr-3 font-sans font-bold text-xs text-primary-text-color">
+                              <td className="py-3 pr-3 font-sans font-bold text-xs text-primary-text-color">
                                 ${inv.amount.toLocaleString()}
                               </td>
-                              <td className="py-4 pr-3 font-mono text-[10px] text-secondary-text-color">
+                              <td className="py-3 pr-3 font-mono text-[10px] text-secondary-text-color">
                                 {new Date(inv.created_at).toLocaleDateString()}
                               </td>
-                              <td className="py-4 pr-3 font-mono text-[10px] text-secondary-text-color">
+                              <td className="py-3 pr-3 font-mono text-[10px] text-secondary-text-color">
                                 {inv.dueDate}
                               </td>
-                              <td className="py-4 pr-3">
+                              <td className="py-3 pr-3">
                                 <span className={`px-2 py-0.5 text-[9px] font-mono font-bold uppercase rounded ${
                                   inv.status === "Paid" ? "bg-emerald-950/40 border border-emerald-900/50 text-emerald-400" :
                                   inv.status === "Pending" ? "bg-amber-950/40 border border-amber-900/50 text-amber-400" :
@@ -707,7 +716,7 @@ export default function ClientPortal({ clientName, email, clientId, onLogout, on
                                   {inv.status}
                                 </span>
                               </td>
-                              <td className="py-4 text-right">
+                              <td className="py-3 text-right">
                                 <button 
                                   onClick={() => alert(`Downloading Statement "${inv.id}"...`)}
                                   className="inline-flex items-center gap-1 px-2 py-1 bg-accent-color/10 border border-accent-color/20 text-accent-color hover:bg-accent-color/20 rounded font-mono text-[8px] font-bold uppercase tracking-wider"
@@ -734,10 +743,10 @@ export default function ClientPortal({ clientName, email, clientId, onLogout, on
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: -10 }}
               transition={{ duration: 0.2 }}
-              className="space-y-6"
+              className="space-y-5"
             >
-              <div className="bg-surface-color border border-border-color rounded-xl p-6">
-                <div className="pb-4 border-b border-border-color mb-5">
+              <div className="bg-surface-color border border-border-color rounded-xl p-5">
+                <div className="pb-3 border-b border-border-color mb-4">
                   <h2 className="font-sans font-bold text-lg text-primary-text-color">Shared Digital Assets</h2>
                   <p className="text-[11px] text-secondary-text-color mt-0.5">Wireframes, PDF blueprints, design system specifications, and uploads.</p>
                 </div>
@@ -784,10 +793,10 @@ export default function ClientPortal({ clientName, email, clientId, onLogout, on
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: -10 }}
               transition={{ duration: 0.2 }}
-              className="space-y-6"
+              className="space-y-5"
             >
-              <div className="bg-surface-color border border-border-color rounded-xl p-6">
-                <div className="pb-4 border-b border-border-color mb-5">
+              <div className="bg-surface-color border border-border-color rounded-xl p-5">
+                <div className="pb-3 border-b border-border-color mb-4">
                   <h2 className="font-sans font-bold text-lg text-primary-text-color">Account Profile Settings</h2>
                   <p className="text-[11px] text-secondary-text-color mt-0.5">Customize your display name contact metadata and secure credentials.</p>
                 </div>
@@ -803,7 +812,7 @@ export default function ClientPortal({ clientName, email, clientId, onLogout, on
 
                 <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
                   {/* Identity metadata form */}
-                  <div className="lg:col-span-2 space-y-6">
+                  <div className="lg:col-span-2 space-y-5">
                     <form onSubmit={handleUpdateProfile} className="space-y-4">
                       <h3 className="font-mono text-[9px] font-bold text-accent-color uppercase tracking-widest border-b border-border-color/40 pb-1">01 // Identity Metadata</h3>
                       

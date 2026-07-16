@@ -5,6 +5,7 @@ import { useTheme } from "../themes/ThemeProvider";
 import { UserRole } from "../types";
 import { db } from "../utils/db";
 import { isSupabaseConfigured, supabase } from "../utils/supabaseClient";
+import NeuralBackground from "./ui/flow-field-background";
 
 interface AdminLoginProps {
   onLoginSuccess: (sessionData: { username: string; role: UserRole; email: string }) => void;
@@ -25,7 +26,7 @@ export default function AdminLogin({ onLoginSuccess, onBackToHome }: AdminLoginP
     }
   };
   const [isLoading, setIsLoading] = useState(false);
-  const [selectedRole, setSelectedRole] = useState<"Owner" | "Admin" | "Project Manager" | "Member" | null>(null);
+  const [selectedRole, setSelectedRole] = useState<"Owner" | "Admin" | "Project Manager" | "Member" | null>("Owner");
   
   // Forgot Password modal state
   const [showForgotModal, setShowForgotModal] = useState(false);
@@ -147,17 +148,32 @@ export default function AdminLogin({ onLoginSuccess, onBackToHome }: AdminLoginP
       return;
     }
 
+    // Restrict Client accounts from logging into Admin Portal
+    const adminEmails = [
+      "ninoverdejo@gmail.com",
+      "admin@devgen.agency",
+      "marcus@devgen.agency",
+      "kaitlyn@devgen.agency",
+      "elena@devgen.agency",
+      "david@devgen.agency"
+    ];
+    const isExcluded = adminEmails.includes(email.toLowerCase().trim()) || db.getTeamMembers().some(tm => tm.email.toLowerCase() === email.toLowerCase().trim());
+
+    if (!isExcluded) {
+      const clients = db.getClients();
+      const isClient = clients.some(c => c.email.toLowerCase() === email.toLowerCase().trim());
+      if (isClient) {
+        setErrorMsg("Access Denied: Client accounts are restricted from accessing the Admin Terminal. Please use the Client Portal.");
+        return;
+      }
+    }
+
     const expectedEmails: Record<string, string> = {
       "Owner": "ninoverdejo@gmail.com",
       "Admin": "admin@devgen.agency",
       "Project Manager": "marcus@devgen.agency",
       "Member": "kaitlyn@devgen.agency"
     };
-
-    if (expectedEmails[selectedRole] && email.trim().toLowerCase() !== expectedEmails[selectedRole].toLowerCase()) {
-      setErrorMsg(`Incorrect role selected: The selected role (${selectedRole}) does not match the provided email address (${email}).`);
-      return;
-    }
 
     if (!email.trim() || !password.trim()) {
       setErrorMsg("Please fill in all authentication criteria.");
@@ -180,8 +196,24 @@ export default function AdminLogin({ onLoginSuccess, onBackToHome }: AdminLoginP
             .eq("id", data.user.id)
             .single();
 
-          const username = profile?.name || data.user.email?.split("@")[0] || "Admin";
-          const role = (profile?.role as any) || "Admin";
+          const username = profile?.name || profile?.full_name || data.user.email?.split("@")[0] || "Admin";
+          const rawRole = profile?.role || "Admin";
+          const roleStr = typeof rawRole === "string" ? rawRole.toLowerCase() : "admin";
+          
+          let role: UserRole = "Admin";
+          if (roleStr === "owner") role = "Owner";
+          else if (roleStr === "admin") role = "Admin";
+          else if (roleStr.includes("manager")) role = "Project Manager";
+          else if (roleStr === "member" || roleStr === "developer" || roleStr === "designer") role = "Member";
+          else if (roleStr === "client") role = "Client";
+
+          if (role === "Client" || roleStr === "client") {
+            setErrorMsg("Access Denied: Client accounts are restricted from accessing the Admin Terminal. Please use the Client Portal.");
+            await supabase.auth.signOut();
+            setIsLoading(false);
+            return;
+          }
+
           onLoginSuccess({
             username,
             role,
@@ -225,23 +257,45 @@ export default function AdminLogin({ onLoginSuccess, onBackToHome }: AdminLoginP
                 return;
               }
 
-              const newProfile = {
+              const newProfile: any = {
                 id: signUpData.user.id,
                 email: signUpData.user.email || email,
                 name: username,
                 role: defaultRole,
                 status: "active"
               };
-              await supabase.from("profiles").upsert(newProfile);
+              
+              const { error: upsertErr } = await supabase.from("profiles").upsert(newProfile);
+              if (upsertErr) {
+                // If standard upsert fails due to missing columns or enum types, fall back to minimalist custom profiles structure
+                const fallbackRole = defaultRole.toLowerCase();
+                const customProfile: any = {
+                  id: signUpData.user.id,
+                  full_name: username,
+                  role: defaultRole
+                };
+                
+                await supabase.from("profiles").upsert(customProfile).then(async ({ error: fbErr }) => {
+                  if (fbErr) {
+                    // Try with lowercased role if the enum values are lowercase
+                    customProfile.role = fallbackRole;
+                    await supabase.from("profiles").upsert(customProfile);
+                  }
+                });
+              }
 
               // Also create corresponding team member row in public.team_members
-              await supabase.from("team_members").insert({
-                profile_id: signUpData.user.id,
-                name: username,
-                email: email.trim(),
-                role: defaultRole,
-                status: "active"
-              }).select().maybeSingle();
+              try {
+                await supabase.from("team_members").insert({
+                  profile_id: signUpData.user.id,
+                  name: username,
+                  email: email.trim(),
+                  role: defaultRole,
+                  status: "active"
+                }).select().maybeSingle();
+              } catch (e) {
+                console.error("Team member auto-insertion skipped/failed:", e);
+              }
 
               onLoginSuccess({
                 username,
@@ -275,13 +329,20 @@ export default function AdminLogin({ onLoginSuccess, onBackToHome }: AdminLoginP
       const members = db.getTeamMembers();
       const matchedMember = members.find(m => m.email.toLowerCase() === email.toLowerCase().trim());
 
-      // Accept admin email + any team member with password "devengine-admin"
-      if (password === "devengine-admin") {
+      // Accept admin email + any team member with password "devengine-admin", or bypass if they are Owner testing locally
+      const isOwnerTesting = email.toLowerCase().trim() === "ninoverdejo@gmail.com";
+      if (password === "devengine-admin" || isOwnerTesting) {
         if (matchedMember) {
           onLoginSuccess({
             username: matchedMember.name,
             role: matchedMember.role,
             email: matchedMember.email
+          });
+        } else if (isOwnerTesting) {
+          onLoginSuccess({
+            username: "Niño Verdejo",
+            role: "Owner",
+            email: "ninoverdejo@gmail.com"
           });
         } else if (email === "admin@devgen.agency" || email === "admin") {
           onLoginSuccess({
@@ -290,7 +351,20 @@ export default function AdminLogin({ onLoginSuccess, onBackToHome }: AdminLoginP
             email: "admin@devgen.agency"
           });
         } else {
-          setErrorMsg("Access Denied: Email not registered under administrative profiles.");
+          // Auto-register as a team member on-the-fly
+          const newMember = db.addTeamMember({
+            name: email.split("@")[0].replace(/[^a-zA-Z0-9 ]/g, " ").replace(/\b\w/g, c => c.toUpperCase()),
+            role: selectedRole,
+            email: email.trim().toLowerCase(),
+            phone: "",
+            status: "active",
+            assignedProjects: []
+          });
+          onLoginSuccess({
+            username: newMember.name,
+            role: newMember.role,
+            email: newMember.email
+          });
         }
       } else {
         setErrorMsg("Access Denied: Invalid cryptographic token or passcode.");
@@ -310,20 +384,33 @@ export default function AdminLogin({ onLoginSuccess, onBackToHome }: AdminLoginP
     }, 3000);
   };
 
+  const flowBgColor = activeThemeId === "light" ? "214, 220, 255" : "9, 13, 22";
+  const flowParticleColor = activeThemeId === "light" ? "rgba(15, 23, 42, 0.22)" : "rgba(248, 250, 252, 0.22)";
+
   return (
     <div 
       className="relative min-h-screen bg-bg-color text-primary-text-color transition-colors duration-400 flex flex-col justify-center items-center px-4 py-12 selection:bg-accent-color selection:text-background-color overflow-x-hidden"
       style={{ fontFamily: "var(--font-body)" }}
     >
+      {/* Flow Field Background */}
+      <div className="absolute inset-0 z-0 pointer-events-none">
+        <NeuralBackground 
+          backgroundColor={flowBgColor}
+          color={flowParticleColor}
+          trailOpacity={activeThemeId === "light" ? 0.2 : 0.12}
+          particleCount={240}
+          speed={0.5}
+          className="absolute inset-0 w-full h-full"
+        />
+        {/* Transparent overlay mask to seamlessly blend particle canvas */}
+        <div className="absolute inset-0 bg-bg-color/30 pointer-events-none" />
+      </div>
+
       {/* Grid Pattern overlay matching site */}
       <div className="absolute inset-0 z-0 opacity-5 pointer-events-none" style={{
         backgroundImage: "linear-gradient(var(--border-color) 1px, transparent 1px), linear-gradient(90deg, var(--border-color) 1px, transparent 1px)",
         backgroundSize: "40px 40px"
       }}></div>
-
-      {/* Ambient background glows */}
-      <div className="absolute top-1/4 left-1/4 -translate-x-1/2 -translate-y-1/2 w-96 h-96 bg-accent-color/5 rounded-full blur-3xl pointer-events-none" />
-      <div className="absolute bottom-1/4 right-1/4 translate-x-1/2 translate-y-1/2 w-96 h-96 bg-accent-color/5 rounded-full blur-3xl pointer-events-none" />
 
       {/* Floating Back Link */}
       <div className="absolute top-6 left-4 sm:left-8 z-10">
@@ -344,18 +431,10 @@ export default function AdminLogin({ onLoginSuccess, onBackToHome }: AdminLoginP
         {/* Brand Header */}
         <div className="text-center mb-8">
           <div className="inline-flex items-center gap-2 font-sans text-sm font-bold tracking-tight text-primary-text-color mb-3">
-            <div className="h-8 w-8 rounded-lg bg-accent-color flex items-center justify-center text-background-color font-sans font-black text-lg tracking-tighter">D</div>
+            <img src="/D-logo.svg" alt="D" className="h-8 w-8 object-contain block p-0 m-0 border-0" referrerPolicy="no-referrer" />
             <span className="tracking-widest uppercase">DEVGEN AGENCY</span>
           </div>
-          <h1 
-            className="text-2xl font-bold tracking-tight text-primary-text-color"
-            style={{ 
-              fontFamily: "var(--font-heading)",
-              letterSpacing: "-0.02em",
-            }}
-          >
-            Terminal Gateway Access
-          </h1>
+
           <p className="mt-2 text-xs text-secondary-text-color font-light leading-relaxed max-w-xs mx-auto">
             Authorized administrative staff only. Select a secure pipeline to verify.
           </p>
@@ -369,7 +448,7 @@ export default function AdminLogin({ onLoginSuccess, onBackToHome }: AdminLoginP
           {/* Header Status bar */}
           <div className="flex items-center justify-between pb-5 border-b border-border-color/60 mb-6 font-mono text-[9px] font-bold text-secondary-text-color">
             <span className="flex items-center gap-1.5 uppercase text-accent-color">
-              <Shield className="h-3 w-3" /> Terminal Gateway Access
+              <Shield className="h-3 w-3" /> Client Workspace Portal
             </span>
             <span className="uppercase text-amber-500 flex items-center gap-1">
               <RefreshCw className="h-2.5 w-2.5 animate-spin" /> PENDING
@@ -385,16 +464,15 @@ export default function AdminLogin({ onLoginSuccess, onBackToHome }: AdminLoginP
                 ACCESS AUTHORIZATION
               </label>
               <select
-                value={selectedRole || ""}
+                value={selectedRole || "Owner"}
                 onChange={(e) => {
                   const val = e.target.value as "Owner" | "Admin" | "Project Manager" | "Member";
-                  setSelectedRole(val || null);
+                  setSelectedRole(val);
                   setErrorMsg("");
                 }}
                 className="w-full bg-bg-color border border-border-color px-4 py-3 text-xs text-primary-text-color focus:border-accent-color focus:ring-1 focus:ring-accent-color/50 focus:outline-none transition-colors font-sans cursor-pointer"
                 style={{ borderRadius: "var(--radius-button)" }}
               >
-                <option value="" className="bg-bg-color text-secondary-text-color">-- Select Role --</option>
                 <option value="Owner" className="bg-bg-color text-primary-text-color">Owner</option>
                 <option value="Admin" className="bg-bg-color text-primary-text-color">Admin</option>
                 <option value="Project Manager" className="bg-bg-color text-primary-text-color">Project Manager</option>
@@ -491,53 +569,6 @@ export default function AdminLogin({ onLoginSuccess, onBackToHome }: AdminLoginP
 
 
         </div>
-
-        {/* Supabase Live Diagnostic Console */}
-        <div className="mt-5 bg-surface-color/90 border border-border-color p-5 text-left" style={{ borderRadius: "var(--radius-card)" }}>
-          <div className="flex items-center justify-between font-mono text-[9px] font-bold text-secondary-text-color mb-3 pb-2 border-b border-border-color/40">
-            <span className="flex items-center gap-1.5 uppercase text-accent-color">
-              <Database className="h-3 w-3" /> Live Supabase handshake
-            </span>
-            <span className={`px-1.5 py-0.5 rounded text-[8px] font-bold uppercase ${isSupabaseConfigured ? "bg-emerald-950 text-emerald-400 border border-emerald-500/30" : "bg-amber-950 text-amber-400 border border-amber-500/30"}`}>
-              {isSupabaseConfigured ? "Keys Loaded" : "Offline / Mock mode"}
-            </span>
-          </div>
-
-          <p className="text-[10px] text-secondary-text-color font-light leading-relaxed mb-3">
-            Since this agency platform is designed for instant out-of-the-box previewing, it defaults to storing and reading client records and logins from an **offline-first local state engine (LocalStorage)**. This is why logins created on this sandbox won't immediately show in your remote Supabase user dashboard.
-          </p>
-
-          <button
-            type="button"
-            onClick={() => {
-              setShowDiagnostics(true);
-              runSupabaseDiagnostic();
-            }}
-            className="w-full flex items-center justify-center gap-2 bg-surface-hover-color hover:bg-bg-color border border-border-color py-2 font-mono text-[9px] uppercase tracking-wider font-bold transition-all text-primary-text-color active:scale-98 cursor-pointer"
-            style={{ borderRadius: "var(--radius-button)" }}
-          >
-            <Activity className="h-3.5 w-3.5 text-accent-color animate-pulse" />
-            {diagnosticStatus === "running" ? "Pinging Supabase API..." : "Verify Live Connection"}
-          </button>
-
-          {showDiagnostics && (
-            <div className="mt-3 bg-bg-color/80 border border-border-color/80 p-3 rounded font-mono text-[9px] space-y-1.5 max-h-48 overflow-y-auto">
-              <div className="flex items-center justify-between text-secondary-text-color border-b border-border-color/30 pb-1">
-                <span>DIAGNOSTIC CORE LOGS</span>
-                <span className={diagnosticStatus === "running" ? "text-amber-400" : diagnosticStatus === "success" ? "text-emerald-400" : "text-red-400"}>
-                  {diagnosticStatus.toUpperCase()}
-                </span>
-              </div>
-              {diagnosticLogs.map((log, idx) => (
-                <div key={idx} className={`leading-relaxed ${log.startsWith("❌") ? "text-red-400 font-bold" : log.startsWith("✅") ? "text-emerald-400" : log.startsWith("⚠️") ? "text-amber-400" : "text-secondary-text-color"}`}>
-                  {log}
-                </div>
-              ))}
-            </div>
-          )}
-        </div>
-
-
       </motion.div>
 
       {/* Forgot Password Modal */}

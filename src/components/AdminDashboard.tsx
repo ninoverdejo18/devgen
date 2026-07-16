@@ -109,7 +109,7 @@ export default function AdminDashboard({ username, onLogout, onProfileUpdate }: 
 
   const [showAddTeamModal, setShowAddTeamModal] = useState(false);
   const [teamForm, setTeamForm] = useState({
-    name: "", role: "Developer" as any, email: "", phone: ""
+    name: "", role: "Member" as any, email: "", phone: ""
   });
 
   const [showAddInvoiceModal, setShowAddInvoiceModal] = useState(false);
@@ -159,7 +159,16 @@ export default function AdminDashboard({ username, onLogout, onProfileUpdate }: 
             .from("profiles")
             .update({ name: profileName.trim() })
             .eq("id", user.id);
-          if (profileErr) throw profileErr;
+          
+          if (profileErr && (profileErr.message.includes("column") || profileErr.code === "42703")) {
+            const { error: profileFallbackErr } = await supabase
+              .from("profiles")
+              .update({ full_name: profileName.trim() })
+              .eq("id", user.id);
+            if (profileFallbackErr) throw profileFallbackErr;
+          } else if (profileErr) {
+            throw profileErr;
+          }
 
           await supabase
             .from("team_members")
@@ -333,7 +342,7 @@ export default function AdminDashboard({ username, onLogout, onProfileUpdate }: 
       status: "active"
     });
     setShowAddTeamModal(false);
-    setTeamForm({ name: "", role: "Developer", email: "", phone: "" });
+    setTeamForm({ name: "", role: "Member", email: "", phone: "" });
     refreshAllStates();
   };
 
@@ -454,7 +463,7 @@ export default function AdminDashboard({ username, onLogout, onProfileUpdate }: 
 
   return (
     <div 
-      className="min-h-screen bg-bg-color text-primary-text-color transition-colors duration-400 selection:bg-accent-color selection:text-background-color flex flex-col font-sans text-left"
+      className="h-screen bg-bg-color text-primary-text-color transition-colors duration-400 selection:bg-accent-color selection:text-background-color flex flex-col font-sans text-left overflow-hidden"
     >
       {/* Real-time notification drawer */}
       <AnimatePresence>
@@ -526,24 +535,15 @@ export default function AdminDashboard({ username, onLogout, onProfileUpdate }: 
         <aside className="w-64 bg-surface-color border-r border-border-color flex flex-col justify-between hidden md:flex">
           <div>
             {/* Header branding */}
-            <div className="p-6 border-b border-border-color flex items-center justify-between">
+            <div className="py-4 px-5 border-b border-border-color flex items-center justify-between">
               <div className="flex items-center gap-2">
-                <div className="h-7 w-7 rounded bg-accent-color flex items-center justify-center text-background-color font-sans font-black text-xs tracking-tighter">D</div>
-                <span className="font-mono text-[10px] font-bold tracking-widest uppercase text-primary-text-color">DEVGEN_SYS</span>
+                <img src="/D-logo.svg" alt="D" className="h-7 w-7 object-contain block p-0 m-0 border-0" />
+                <span className="font-sans font-bold text-sm tracking-tight text-primary-text-color">{profileName || username}</span>
               </div>
               <span className="h-2 w-2 rounded-full bg-emerald-500 animate-pulse" />
             </div>
 
-            {/* Operator info */}
-            <div 
-              onClick={() => { setActiveTab("profile"); setSearchQuery(""); }}
-              className="px-6 py-4 border-b border-border-color/60 bg-bg-color/20 cursor-pointer transition-all hover:bg-accent-color/10 group"
-            >
-              <div className="font-sans font-bold text-xs truncate group-hover:text-accent-color transition-colors">{username}</div>
-              <div className="font-mono text-[8px] text-secondary-text-color uppercase tracking-wider flex items-center gap-1 mt-0.5">
-                <Shield className="h-2.5 w-2.5 text-accent-color group-hover:animate-pulse" /> TERMINAL_ROOT
-              </div>
-            </div>
+
 
             {/* Navigation options */}
             <nav className="p-4 space-y-1 text-xs">
@@ -719,11 +719,11 @@ export default function AdminDashboard({ username, onLogout, onProfileUpdate }: 
           </header>
 
           {/* Core scrollable body */}
-          <main className="flex-1 overflow-y-auto p-4 sm:p-8 space-y-6">
+          <main className="flex-1 overflow-y-auto p-4 sm:py-6 sm:px-8 space-y-5">
             
             {/* Search and Filters Strip */}
             {activeTab !== "reports" && activeTab !== "notifications" && (
-              <div className="flex flex-col sm:flex-row gap-3 items-center justify-between bg-surface-color/40 border border-border-color/60 p-4 rounded-xl">
+              <div className="flex flex-col sm:flex-row gap-3 items-center justify-between bg-surface-color/40 border border-border-color/60 p-4 rounded-xl max-w-7xl mx-auto w-full">
                 <div className="relative w-full sm:max-w-xs">
                   <span className="absolute inset-y-0 left-0 flex items-center pl-3 pointer-events-none text-secondary-text-color/50">
                     <Search className="h-3.5 w-3.5" />
@@ -807,10 +807,10 @@ export default function AdminDashboard({ username, onLogout, onProfileUpdate }: 
                   animate={{ opacity: 1, y: 0 }}
                   exit={{ opacity: 0, y: -10 }}
                   transition={{ duration: 0.2 }}
-                  className="space-y-6"
+                  className="space-y-5 max-w-7xl mx-auto w-full"
                 >
                   {/* Reporting Header banner */}
-                  <div className="bg-surface-color border border-border-color p-6 rounded-xl relative overflow-hidden flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
+                  <div className="bg-surface-color border border-border-color p-5 rounded-xl relative overflow-hidden flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
                     <div className="absolute inset-0 z-0 opacity-5 pointer-events-none" style={{
                       backgroundImage: "radial-gradient(var(--accent-color) 1px, transparent 1px)",
                       backgroundSize: "24px 24px"
@@ -839,11 +839,11 @@ export default function AdminDashboard({ username, onLogout, onProfileUpdate }: 
                   </div>
 
                   {/* Primary charts deck */}
-                  <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                  <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
                     
                     {/* SVG Chart 1: Revenue Velocity over Time */}
-                    <div className="bg-surface-color border border-border-color p-6 rounded-xl space-y-4">
-                      <div className="flex items-center justify-between pb-3 border-b border-border-color/60">
+                    <div className="bg-surface-color border border-border-color p-5 rounded-xl space-y-3.5">
+                      <div className="flex items-center justify-between pb-2.5 border-b border-border-color/60">
                         <span className="font-mono text-[9px] font-bold text-accent-color uppercase tracking-widest flex items-center gap-1.5">
                           <TrendingUp className="h-3.5 w-3.5" /> Chart // Revenue velocity
                         </span>
@@ -888,8 +888,8 @@ export default function AdminDashboard({ username, onLogout, onProfileUpdate }: 
                     </div>
 
                     {/* SVG Chart 2: Service Popularity Breakdown */}
-                    <div className="bg-surface-color border border-border-color p-6 rounded-xl space-y-4">
-                      <div className="flex items-center justify-between pb-3 border-b border-border-color/60">
+                    <div className="bg-surface-color border border-border-color p-5 rounded-xl space-y-3.5">
+                      <div className="flex items-center justify-between pb-2.5 border-b border-border-color/60">
                         <span className="font-mono text-[9px] font-bold text-accent-color uppercase tracking-widest flex items-center gap-1.5">
                           <Briefcase className="h-3.5 w-3.5" /> Chart // Service Performance
                         </span>
@@ -897,7 +897,7 @@ export default function AdminDashboard({ username, onLogout, onProfileUpdate }: 
                       </div>
 
                       {/* Custom list rating bar metrics */}
-                      <div className="space-y-3.5 py-2 font-sans">
+                      <div className="space-y-3 py-2 font-sans">
                         {[
                           { name: "Web Application Development", val: projects.filter(p => p.projectType === "Web Application Development").length, count: 5 },
                           { name: "AI Automation", val: projects.filter(p => p.projectType === "AI Automation").length, count: 4 },
@@ -933,11 +933,11 @@ export default function AdminDashboard({ username, onLogout, onProfileUpdate }: 
                   animate={{ opacity: 1, y: 0 }}
                   exit={{ opacity: 0, y: -10 }}
                   transition={{ duration: 0.2 }}
-                  className="space-y-6"
+                  className="space-y-5 max-w-7xl mx-auto w-full"
                 >
                   {/* Table element */}
-                  <div className="bg-surface-color border border-border-color rounded-xl p-6">
-                    <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between pb-4 border-b border-border-color mb-5 gap-3">
+                  <div className="bg-surface-color border border-border-color rounded-xl p-5">
+                    <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between pb-3 border-b border-border-color mb-4 gap-3">
                       <div>
                         <h2 className="font-sans font-bold text-base text-primary-text-color">Inquiries Registry</h2>
                         <p className="text-[11px] text-secondary-text-color mt-0.5">Qualified entries captured through the front-facing website portals.</p>
@@ -970,7 +970,7 @@ export default function AdminDashboard({ username, onLogout, onProfileUpdate }: 
                           <tbody className="divide-y divide-border-color/60">
                             {filteredLeads.map((lead) => (
                               <tr key={lead.id} className="hover:bg-surface-hover-color/30 transition-colors">
-                                <td className="py-4 pr-3">
+                                <td className="py-3 pr-3">
                                   <div className="font-bold text-primary-text-color flex items-center gap-1.5">
                                     {lead.name}
                                     {lead.status === "New" && (
@@ -981,12 +981,12 @@ export default function AdminDashboard({ username, onLogout, onProfileUpdate }: 
                                     <Mail className="h-3 w-3" /> {lead.email}
                                   </div>
                                 </td>
-                                <td className="py-4 pr-3 text-secondary-text-color font-medium">{lead.projectType}</td>
-                                <td className="py-4 pr-3 font-mono text-[10px] text-secondary-text-color">{lead.budget}</td>
-                                <td className="py-4 pr-3 font-mono text-[10px] text-secondary-text-color">
+                                <td className="py-3 pr-3 text-secondary-text-color font-medium">{lead.projectType}</td>
+                                <td className="py-3 pr-3 font-mono text-[10px] text-secondary-text-color">{lead.budget}</td>
+                                <td className="py-3 pr-3 font-mono text-[10px] text-secondary-text-color">
                                   {new Date(lead.timestamp).toLocaleDateString()}
                                 </td>
-                                <td className="py-4 pr-3">
+                                <td className="py-3 pr-3">
                                   <select 
                                     className={`px-2 py-1 text-[9px] font-mono font-bold uppercase rounded border ${
                                       lead.status === "New" ? "bg-red-950/40 border-red-900/50 text-red-400" :
@@ -1005,7 +1005,7 @@ export default function AdminDashboard({ username, onLogout, onProfileUpdate }: 
                                     ))}
                                   </select>
                                 </td>
-                                <td className="py-4 text-right">
+                                <td className="py-3 text-right">
                                   <div className="flex items-center justify-end gap-1.5">
                                     {lead.status !== "Converted" && (
                                       <button
@@ -1056,7 +1056,7 @@ export default function AdminDashboard({ username, onLogout, onProfileUpdate }: 
                   animate={{ opacity: 1, y: 0 }}
                   exit={{ opacity: 0, y: -10 }}
                   transition={{ duration: 0.2 }}
-                  className="space-y-6"
+                  className="space-y-5 max-w-7xl mx-auto w-full"
                 >
                   {/* Action block banner */}
                   <div className="flex items-center justify-between">
@@ -1079,7 +1079,7 @@ export default function AdminDashboard({ username, onLogout, onProfileUpdate }: 
                   ) : (
                     projectViewMode === "table" ? (
                       /* Table layout view */
-                      <div className="bg-surface-color border border-border-color rounded-xl p-6">
+                      <div className="bg-surface-color border border-border-color rounded-xl p-5">
                         <div className="overflow-x-auto">
                           <table className="w-full font-sans text-xs">
                             <thead>
@@ -1096,18 +1096,18 @@ export default function AdminDashboard({ username, onLogout, onProfileUpdate }: 
                             <tbody className="divide-y divide-border-color/60">
                               {filteredProjects.map((proj) => (
                                 <tr key={proj.id} className="hover:bg-surface-hover-color/30 transition-colors">
-                                  <td className="py-4 pr-3">
+                                  <td className="py-3 pr-3">
                                     <div className="font-bold text-primary-text-color">{proj.name}</div>
                                     <div className="text-[10px] text-secondary-text-color font-mono mt-0.5 uppercase tracking-wider">
                                       ID: {proj.id.split("_")[1]} // {proj.projectType}
                                     </div>
                                   </td>
-                                  <td className="py-4 pr-3 text-secondary-text-color">
+                                  <td className="py-3 pr-3 text-secondary-text-color">
                                     {proj.clientName}
                                   </td>
-                                  <td className="py-4 pr-3 font-mono text-[10px] text-secondary-text-color">{proj.budget}</td>
-                                  <td className="py-4 pr-3 font-mono text-[10px] text-secondary-text-color">{proj.deadline}</td>
-                                  <td className="py-4 pr-3">
+                                  <td className="py-3 pr-3 font-mono text-[10px] text-secondary-text-color">{proj.budget}</td>
+                                  <td className="py-3 pr-3 font-mono text-[10px] text-secondary-text-color">{proj.deadline}</td>
+                                  <td className="py-3 pr-3">
                                     <div className="flex items-center gap-2">
                                       <select
                                         className="bg-bg-color border border-border-color text-[10px] p-1 text-primary-text-color rounded"
@@ -1123,7 +1123,7 @@ export default function AdminDashboard({ username, onLogout, onProfileUpdate }: 
                                       </select>
                                     </div>
                                   </td>
-                                  <td className="py-4 pr-3">
+                                  <td className="py-3 pr-3">
                                     <select
                                       className={`px-2 py-1 text-[9px] font-mono font-bold uppercase rounded border ${
                                         proj.status === "Completed" ? "bg-emerald-950/40 border-emerald-900/50 text-emerald-400" :
@@ -1141,7 +1141,7 @@ export default function AdminDashboard({ username, onLogout, onProfileUpdate }: 
                                       ))}
                                     </select>
                                   </td>
-                                  <td className="py-4 text-right">
+                                  <td className="py-3 text-right">
                                     <button
                                       onClick={() => {
                                         if (confirm("Confirm hard deletion of this project folder?")) {
@@ -1173,7 +1173,7 @@ export default function AdminDashboard({ username, onLogout, onProfileUpdate }: 
                           return (
                             <div 
                               key={col.id} 
-                              className="bg-surface-color border border-border-color p-4 rounded-xl flex flex-col space-y-4 min-h-[400px] transition-colors"
+                              className="bg-surface-color border border-border-color p-3.5 rounded-xl flex flex-col space-y-3.5 min-h-[400px] transition-colors"
                               onDragOver={handleDragOver}
                               onDrop={(e) => handleDrop(e, col.id)}
                             >
@@ -1199,7 +1199,7 @@ export default function AdminDashboard({ username, onLogout, onProfileUpdate }: 
                                       key={proj.id}
                                       draggable
                                       onDragStart={(e) => handleDragStart(e, proj.id)}
-                                      className="bg-bg-color/50 border border-border-color hover:border-accent-color/60 p-4 rounded-lg space-y-3 cursor-grab active:cursor-grabbing transition-all duration-200 group relative"
+                                      className="bg-bg-color/50 border border-border-color hover:border-accent-color/60 p-3 rounded-lg space-y-2.5 cursor-grab active:cursor-grabbing transition-all duration-200 group relative"
                                     >
                                       <div>
                                         <div className="font-sans font-bold text-xs text-primary-text-color group-hover:text-accent-color transition-colors leading-tight">
@@ -1264,10 +1264,10 @@ export default function AdminDashboard({ username, onLogout, onProfileUpdate }: 
                   animate={{ opacity: 1, y: 0 }}
                   exit={{ opacity: 0, y: -10 }}
                   transition={{ duration: 0.2 }}
-                  className="space-y-6"
+                  className="space-y-5 max-w-7xl mx-auto w-full"
                 >
-                  <div className="bg-surface-color border border-border-color rounded-xl p-6">
-                    <div className="flex justify-between items-center pb-4 border-b border-border-color mb-5">
+                  <div className="bg-surface-color border border-border-color rounded-xl p-5">
+                    <div className="flex justify-between items-center pb-3 border-b border-border-color mb-4">
                       <div>
                         <h2 className="font-sans font-bold text-base text-primary-text-color">Sponsors Directory</h2>
                         <p className="text-[11px] text-secondary-text-color mt-0.5">Contact parameters, connected accounts, and metadata directories.</p>
@@ -1287,13 +1287,13 @@ export default function AdminDashboard({ username, onLogout, onProfileUpdate }: 
                     ) : (
                       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
                         {clients.map((cli) => (
-                          <div key={cli.id} className="border border-border-color bg-bg-color/10 p-5 rounded-lg space-y-4">
+                          <div key={cli.id} className="border border-border-color bg-bg-color/10 p-4 rounded-lg space-y-3">
                             <div>
                               <h4 className="font-sans font-bold text-sm text-primary-text-color">{cli.name}</h4>
                               <p className="text-xs text-secondary-text-color font-medium mt-0.5">{cli.company || "N/A"}</p>
                             </div>
 
-                            <div className="space-y-1.5 font-sans text-xs text-secondary-text-color border-t border-b border-border-color/60 py-3">
+                            <div className="space-y-1.5 font-sans text-xs text-secondary-text-color border-t border-b border-border-color/60 py-2.5">
                               <div className="flex items-center gap-2">
                                 <Mail className="h-3.5 w-3.5 text-accent-color/60" /> {cli.email}
                               </div>
@@ -1340,10 +1340,10 @@ export default function AdminDashboard({ username, onLogout, onProfileUpdate }: 
                   animate={{ opacity: 1, y: 0 }}
                   exit={{ opacity: 0, y: -10 }}
                   transition={{ duration: 0.2 }}
-                  className="space-y-6"
+                  className="space-y-5 max-w-7xl mx-auto w-full"
                 >
-                  <div className="bg-surface-color border border-border-color rounded-xl p-6">
-                    <div className="flex justify-between items-center pb-4 border-b border-border-color mb-5">
+                  <div className="bg-surface-color border border-border-color rounded-xl p-5">
+                    <div className="flex justify-between items-center pb-3 border-b border-border-color mb-4">
                       <div>
                         <h2 className="font-sans font-bold text-base text-primary-text-color">Staff Directory</h2>
                         <p className="text-[11px] text-secondary-text-color mt-0.5">Internal agency participants, roles, and authorization keys.</p>
@@ -1363,7 +1363,7 @@ export default function AdminDashboard({ username, onLogout, onProfileUpdate }: 
                     ) : (
                       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
                         {teamMembers.map((tm) => (
-                          <div key={tm.id} className="border border-border-color bg-bg-color/10 p-5 rounded-lg space-y-4">
+                          <div key={tm.id} className="border border-border-color bg-bg-color/10 p-4 rounded-lg space-y-3">
                             <div className="flex justify-between items-start">
                               <div>
                                 <h4 className="font-sans font-bold text-sm text-primary-text-color">{tm.name}</h4>
@@ -1374,7 +1374,7 @@ export default function AdminDashboard({ username, onLogout, onProfileUpdate }: 
                               <span className={`h-2.5 w-2.5 rounded-full ${tm.status === "active" ? "bg-emerald-500" : "bg-red-500"}`} />
                             </div>
 
-                            <div className="space-y-1.5 font-sans text-xs text-secondary-text-color border-t border-border-color/60 pt-3">
+                            <div className="space-y-1.5 font-sans text-xs text-secondary-text-color border-t border-border-color/60 pt-2.5">
                               <div className="flex items-center gap-2">
                                 <Mail className="h-3.5 w-3.5 text-accent-color/60" /> {tm.email}
                               </div>
@@ -1415,10 +1415,10 @@ export default function AdminDashboard({ username, onLogout, onProfileUpdate }: 
                   animate={{ opacity: 1, y: 0 }}
                   exit={{ opacity: 0, y: -10 }}
                   transition={{ duration: 0.2 }}
-                  className="space-y-6"
+                  className="space-y-5 max-w-7xl mx-auto w-full"
                 >
-                  <div className="bg-surface-color border border-border-color rounded-xl p-6">
-                    <div className="flex justify-between items-center pb-4 border-b border-border-color mb-5">
+                  <div className="bg-surface-color border border-border-color rounded-xl p-5">
+                    <div className="flex justify-between items-center pb-3 border-b border-border-color mb-4">
                       <div>
                         <h2 className="font-sans font-bold text-base text-primary-text-color">Financial Ledger</h2>
                         <p className="text-[11px] text-secondary-text-color mt-0.5">Receipt logs, due dates, outstanding fees, and client billing lines.</p>
@@ -1454,19 +1454,19 @@ export default function AdminDashboard({ username, onLogout, onProfileUpdate }: 
                               const proj = projects.find(p => p.id === inv.projectId);
                               return (
                                 <tr key={inv.id} className="hover:bg-surface-hover-color/30 transition-colors">
-                                  <td className="py-4 pr-3 font-mono text-xs text-primary-text-color font-bold">
+                                  <td className="py-3 pr-3 font-mono text-xs text-primary-text-color font-bold">
                                     {inv.id}
                                     <div className="font-sans font-light text-[10px] text-secondary-text-color mt-0.5">Project: {proj?.name || "N/A"}</div>
                                   </td>
-                                  <td className="py-4 pr-3 text-secondary-text-color">
+                                  <td className="py-3 pr-3 text-secondary-text-color">
                                     {cli?.name || "External Sponsor"}
                                     <div className="text-[9px] font-mono text-secondary-text-color/70 mt-0.5">{cli?.company}</div>
                                   </td>
-                                  <td className="py-4 pr-3 font-sans font-extrabold text-primary-text-color">
+                                  <td className="py-3 pr-3 font-sans font-extrabold text-primary-text-color">
                                     ${inv.amount.toLocaleString()}
                                   </td>
-                                  <td className="py-4 pr-3 font-mono text-secondary-text-color">{inv.dueDate}</td>
-                                  <td className="py-4 pr-3">
+                                  <td className="py-3 pr-3 font-mono text-secondary-text-color">{inv.dueDate}</td>
+                                  <td className="py-3 pr-3">
                                     <select
                                       className={`px-2 py-1 text-[9px] font-mono font-bold uppercase rounded border ${
                                         inv.status === "Paid" ? "bg-emerald-950/40 border-emerald-900/50 text-emerald-400" :
@@ -1485,7 +1485,7 @@ export default function AdminDashboard({ username, onLogout, onProfileUpdate }: 
                                       ))}
                                     </select>
                                   </td>
-                                  <td className="py-4 text-right">
+                                  <td className="py-3 text-right">
                                     <button
                                       onClick={() => {
                                         if (confirm("Confirm removal of this invoice record?")) {
@@ -1517,10 +1517,10 @@ export default function AdminDashboard({ username, onLogout, onProfileUpdate }: 
                   animate={{ opacity: 1, y: 0 }}
                   exit={{ opacity: 0, y: -10 }}
                   transition={{ duration: 0.2 }}
-                  className="space-y-6"
+                  className="space-y-5 max-w-7xl mx-auto w-full"
                 >
-                  <div className="bg-surface-color border border-border-color rounded-xl p-6">
-                    <div className="flex justify-between items-center pb-4 border-b border-border-color mb-5">
+                  <div className="bg-surface-color border border-border-color rounded-xl p-5">
+                    <div className="flex justify-between items-center pb-3 border-b border-border-color mb-4">
                       <div>
                         <h2 className="font-sans font-bold text-base text-primary-text-color">Statements of Work (SOW)</h2>
                         <p className="text-[11px] text-secondary-text-color mt-0.5">Manage legally binding scope details, signed signatures, and agreements.</p>
@@ -1555,13 +1555,13 @@ export default function AdminDashboard({ username, onLogout, onProfileUpdate }: 
                               const proj = projects.find(p => p.id === con.projectId);
                               return (
                                 <tr key={con.id} className="hover:bg-surface-hover-color/30 transition-colors">
-                                  <td className="py-4 pr-3">
+                                  <td className="py-3 pr-3">
                                     <div className="font-bold text-primary-text-color">{con.name}</div>
                                     <div className="text-[10px] text-secondary-text-color font-light mt-0.5">Project: {proj?.name || "Global Scope"}</div>
                                   </td>
-                                  <td className="py-4 pr-3 text-secondary-text-color">{cli?.name || "N/A"}</td>
-                                  <td className="py-4 pr-3 font-mono text-[10px] text-secondary-text-color/80">{con.fileName}</td>
-                                  <td className="py-4 pr-3">
+                                  <td className="py-3 pr-3 text-secondary-text-color">{cli?.name || "N/A"}</td>
+                                  <td className="py-3 pr-3 font-mono text-[10px] text-secondary-text-color/80">{con.fileName}</td>
+                                  <td className="py-3 pr-3">
                                     <select
                                       className={`px-2 py-1 text-[9px] font-mono font-bold uppercase rounded border ${
                                         con.status === "Signed" ? "bg-emerald-950/40 border-emerald-900/50 text-emerald-400" :
@@ -1582,7 +1582,7 @@ export default function AdminDashboard({ username, onLogout, onProfileUpdate }: 
                                       ))}
                                     </select>
                                   </td>
-                                  <td className="py-4 text-right">
+                                  <td className="py-3 text-right">
                                     <button
                                       onClick={() => {
                                         if (confirm("Confirm removal of this SOW?")) {
@@ -1614,10 +1614,10 @@ export default function AdminDashboard({ username, onLogout, onProfileUpdate }: 
                   animate={{ opacity: 1, y: 0 }}
                   exit={{ opacity: 0, y: -10 }}
                   transition={{ duration: 0.2 }}
-                  className="space-y-6"
+                  className="space-y-5 max-w-7xl mx-auto w-full"
                 >
-                  <div className="bg-surface-color border border-border-color rounded-xl p-6">
-                    <div className="flex justify-between items-center pb-4 border-b border-border-color mb-5">
+                  <div className="bg-surface-color border border-border-color rounded-xl p-5">
+                    <div className="flex justify-between items-center pb-3 border-b border-border-color mb-4">
                       <div>
                         <h2 className="font-sans font-bold text-base text-primary-text-color">Shared Digital Repository</h2>
                         <p className="text-[11px] text-secondary-text-color mt-0.5">Aggregate digital specs, branding palettes, and compiled PDF folders.</p>
@@ -1678,10 +1678,10 @@ export default function AdminDashboard({ username, onLogout, onProfileUpdate }: 
                   animate={{ opacity: 1, y: 0 }}
                   exit={{ opacity: 0, y: -10 }}
                   transition={{ duration: 0.2 }}
-                  className="space-y-6"
+                  className="space-y-5 max-w-7xl mx-auto w-full"
                 >
-                  <div className="bg-surface-color border border-border-color rounded-xl p-6">
-                    <div className="pb-4 border-b border-border-color mb-5">
+                  <div className="bg-surface-color border border-border-color rounded-xl p-5">
+                    <div className="pb-3 border-b border-border-color mb-4">
                       <h2 className="font-sans font-bold text-base text-primary-text-color">Operator Profile Settings</h2>
                       <p className="text-[11px] text-secondary-text-color mt-0.5">Customize your administrative metadata, contact name, and system session credentials.</p>
                     </div>
@@ -1992,7 +1992,7 @@ export default function AdminDashboard({ username, onLogout, onProfileUpdate }: 
               <input type="text" required placeholder="Staff Full Name" value={teamForm.name} onChange={(e) => setTeamForm({ ...teamForm, name: e.target.value })} className="w-full bg-bg-color border border-border-color px-3 py-2 text-xs text-primary-text-color" style={{ borderRadius: "var(--radius-button)" }} />
               
               <select value={teamForm.role} onChange={(e) => setTeamForm({ ...teamForm, role: e.target.value as any })} className="w-full bg-bg-color border border-border-color px-3 py-2 text-xs text-primary-text-color">
-                {["Owner", "Admin", "Project Manager", "Developer", "Designer", "QA"].map(role => (
+                {["Owner", "Admin", "Project Manager", "Member"].map(role => (
                   <option key={role} value={role}>{role}</option>
                 ))}
               </select>

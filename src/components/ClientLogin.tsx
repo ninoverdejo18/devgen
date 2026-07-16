@@ -4,6 +4,7 @@ import { motion, AnimatePresence } from "motion/react";
 import { useTheme } from "../themes/ThemeProvider";
 import { db } from "../utils/db";
 import { isSupabaseConfigured, supabase } from "../utils/supabaseClient";
+import NeuralBackground from "./ui/flow-field-background";
 
 interface ClientLoginProps {
   onLoginSuccess: (sessionData: { clientName: string; email: string; clientId: string }) => void;
@@ -62,7 +63,7 @@ export default function ClientLogin({ onLoginSuccess, onBackToHome }: ClientLogi
             .eq("id", data.user.id)
             .single();
 
-          const clientName = profile?.name || data.user.email?.split("@")[0] || "Client";
+          const clientName = profile?.name || profile?.full_name || data.user.email?.split("@")[0] || "Client";
           onLoginSuccess({
             clientName,
             email: data.user.email || email,
@@ -103,22 +104,42 @@ export default function ClientLogin({ onLoginSuccess, onBackToHome }: ClientLogi
                 return;
               }
 
-              const newProfile = {
+              const newProfile: any = {
                 id: signUpData.user.id,
                 email: signUpData.user.email || email,
                 name: clientName,
                 role: "Client",
                 status: "active"
               };
-              await supabase.from("profiles").upsert(newProfile);
+              
+              const { error: upsertErr } = await supabase.from("profiles").upsert(newProfile);
+              if (upsertErr) {
+                // Try custom schema columns fallback
+                const customProfile: any = {
+                  id: signUpData.user.id,
+                  full_name: clientName,
+                  role: "Client"
+                };
+                await supabase.from("profiles").upsert(customProfile).then(async ({ error: fbErr }) => {
+                  if (fbErr) {
+                    // Try lowercased role
+                    customProfile.role = "client";
+                    await supabase.from("profiles").upsert(customProfile);
+                  }
+                });
+              }
 
               // Seed active client folder
-              await supabase.from("clients").insert({
-                name: clientName,
-                email: email.trim(),
-                company: "Registered Client Corp",
-                notes: "Self-registered via live Supabase gateway portal."
-              }).select().maybeSingle();
+              try {
+                await supabase.from("clients").insert({
+                  name: clientName,
+                  email: email.trim(),
+                  company: "Registered Client Corp",
+                  notes: "Self-registered via live Supabase gateway portal."
+                }).select().maybeSingle();
+              } catch (e) {
+                console.error("Client seeding skipped/failed:", e);
+              }
 
               onLoginSuccess({
                 clientName,
@@ -181,20 +202,33 @@ export default function ClientLogin({ onLoginSuccess, onBackToHome }: ClientLogi
     }, 3000);
   };
 
+  const flowBgColor = activeThemeId === "light" ? "214, 220, 255" : "9, 13, 22";
+  const flowParticleColor = activeThemeId === "light" ? "rgba(15, 23, 42, 0.22)" : "rgba(248, 250, 252, 0.22)";
+
   return (
     <div 
       className="relative min-h-screen bg-bg-color text-primary-text-color transition-colors duration-400 flex flex-col justify-center items-center px-4 py-12 selection:bg-accent-color selection:text-background-color overflow-x-hidden"
       style={{ fontFamily: "var(--font-body)" }}
     >
+      {/* Flow Field Background */}
+      <div className="absolute inset-0 z-0 pointer-events-none">
+        <NeuralBackground 
+          backgroundColor={flowBgColor}
+          color={flowParticleColor}
+          trailOpacity={activeThemeId === "light" ? 0.2 : 0.12}
+          particleCount={240}
+          speed={0.5}
+          className="absolute inset-0 w-full h-full"
+        />
+        {/* Transparent overlay mask to seamlessly blend particle canvas */}
+        <div className="absolute inset-0 bg-bg-color/30 pointer-events-none" />
+      </div>
+
       {/* Grid Pattern overlay matching site */}
       <div className="absolute inset-0 z-0 opacity-5 pointer-events-none" style={{
         backgroundImage: "linear-gradient(var(--border-color) 1px, transparent 1px), linear-gradient(90deg, var(--border-color) 1px, transparent 1px)",
         backgroundSize: "40px 40px"
       }}></div>
-
-      {/* Ambient background glows */}
-      <div className="absolute top-1/4 left-1/4 -translate-x-1/2 -translate-y-1/2 w-96 h-96 bg-accent-color/5 rounded-full blur-3xl pointer-events-none" />
-      <div className="absolute bottom-1/4 right-1/4 translate-x-1/2 translate-y-1/2 w-96 h-96 bg-accent-color/5 rounded-full blur-3xl pointer-events-none" />
 
       {/* Floating Back Link */}
       <div className="absolute top-6 left-4 sm:left-8 z-10">
@@ -215,18 +249,10 @@ export default function ClientLogin({ onLoginSuccess, onBackToHome }: ClientLogi
         {/* Brand Header */}
         <div className="text-center mb-8">
           <div className="inline-flex items-center gap-2 font-sans text-sm font-bold tracking-tight text-primary-text-color mb-3">
-            <div className="h-8 w-8 rounded-lg bg-accent-color flex items-center justify-center text-background-color font-sans font-black text-lg tracking-tighter">D</div>
+            <img src="/D-logo.svg" alt="D" className="h-8 w-8 object-contain block p-0 m-0 border-0" referrerPolicy="no-referrer" />
             <span className="tracking-widest uppercase">DEVGEN CLIENTS</span>
           </div>
-          <h1 
-            className="text-2xl font-bold tracking-tight text-primary-text-color"
-            style={{ 
-              fontFamily: "var(--font-heading)",
-              letterSpacing: "-0.02em",
-            }}
-          >
-            Client Workspace Portal
-          </h1>
+          
           <p className="mt-2 text-xs text-secondary-text-color font-light leading-relaxed max-w-xs mx-auto">
             Review live project status, project scopes, invoices, contracts, and share feedback with your team.
           </p>
@@ -240,11 +266,9 @@ export default function ClientLogin({ onLoginSuccess, onBackToHome }: ClientLogi
           {/* Header Status bar */}
           <div className="flex items-center justify-between pb-5 border-b border-border-color/60 mb-6 font-mono text-[9px] font-bold text-secondary-text-color">
             <span className="flex items-center gap-1.5 uppercase text-accent-color">
-              <Sparkles className="h-3 w-3" /> CLIENT_GATEWAY // SECURE
+              <Sparkles className="h-3 w-3" /> Client Workspace Portal
             </span>
-            <span className="uppercase text-emerald-500 flex items-center gap-1">
-              <Check className="h-2.5 w-2.5" /> SECURE_SSL
-            </span>
+            
           </div>
 
           {errorMsg && (
@@ -337,34 +361,7 @@ export default function ClientLogin({ onLoginSuccess, onBackToHome }: ClientLogi
             </button>
           </form>
 
-          {/* Seed Quick Switchers Box */}
-          <div className="mt-6 pt-5 border-t border-border-color/60 text-left">
-            <span className="block font-mono text-[8px] font-bold text-secondary-text-color/80 uppercase mb-2 flex items-center gap-1">
-              <HelpCircle className="h-3 w-3 text-accent-color/60" /> Demo Client Accounts switcher:
-            </span>
-            <div className="grid grid-cols-3 gap-1.5">
-              {seedClients.map((cli, idx) => (
-                <button
-                  key={idx}
-                  type="button"
-                  onClick={() => selectSeedClient(cli)}
-                  className="bg-bg-color/60 border border-border-color/75 p-2 text-left rounded hover:border-accent-color hover:bg-surface-hover-color transition-all duration-200 cursor-pointer text-ellipsis overflow-hidden"
-                >
-                  <div className="font-sans font-bold text-[9px] text-primary-text-color leading-tight truncate">{cli.name}</div>
-                  <div className="font-mono text-[7px] text-secondary-text-color tracking-widest uppercase mt-0.5 truncate">{cli.company}</div>
-                </button>
-              ))}
-            </div>
-            <p className="mt-2 text-[7px] font-mono text-secondary-text-color/60 text-center">
-              * Note: Passcode is <span className="text-primary-text-color font-bold">devengine-client</span> for seed accounts.
-            </p>
-          </div>
         </div>
-
-        {/* Footer info */}
-        <p className="mt-8 text-center text-[10px] text-secondary-text-color/60 font-mono">
-          DEVGEN_PORTAL // SECURED ENCRYPTED WORKSPACES • POWERED BY SUPABASE
-        </p>
       </motion.div>
 
       {/* Forgot Password Modal */}

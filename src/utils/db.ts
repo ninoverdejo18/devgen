@@ -3,7 +3,7 @@ import {
   ProjectStatusHistory, Task, TeamMember, Contract, Invoice, 
   Notification, FileRecord, CustomService, Profile, UserRole
 } from "../types";
-import { isSupabaseConfigured, supabase } from "./supabaseClient";
+import { isSupabaseConfigured, supabase, signUpWithoutSession } from "./supabaseClient";
 
 // ==========================================
 // 1. RICH DEFAULT SEED DATA
@@ -24,9 +24,9 @@ const SEED_SERVICES: CustomService[] = [
 const SEED_TEAM_MEMBERS: TeamMember[] = [
   { id: "tm_01", name: "Niño Verdejo", role: "Owner", email: "ninoverdejo@gmail.com", phone: "", status: "active", assignedProjects: ["proj_01"] },
   { id: "tm_02", name: "Marcus Thorne", role: "Project Manager", email: "marcus@devgen.agency", phone: "+1 (555) 101-2031", status: "active", assignedProjects: ["proj_01", "proj_02"] },
-  { id: "tm_03", name: "Kaitlyn Ross", role: "Developer", email: "kaitlyn@devgen.agency", phone: "+1 (555) 101-2032", status: "active", assignedProjects: ["proj_02"] },
-  { id: "tm_04", name: "Elena Rostova", role: "Designer", email: "elena@devgen.agency", phone: "+1 (555) 101-2033", status: "active", assignedProjects: ["proj_03"] },
-  { id: "tm_05", name: "David Chen", role: "QA", email: "david@devgen.agency", phone: "+1 (555) 101-2034", status: "active", assignedProjects: ["proj_02", "proj_03"] }
+  { id: "tm_03", name: "Kaitlyn Ross", role: "Member", email: "kaitlyn@devgen.agency", phone: "+1 (555) 101-2032", status: "active", assignedProjects: ["proj_02"] },
+  { id: "tm_04", name: "Elena Rostova", role: "Member", email: "elena@devgen.agency", phone: "+1 (555) 101-2033", status: "active", assignedProjects: ["proj_03"] },
+  { id: "tm_05", name: "David Chen", role: "Member", email: "david@devgen.agency", phone: "+1 (555) 101-2034", status: "active", assignedProjects: ["proj_02", "proj_03"] }
 ];
 
 const SEED_CLIENTS: Client[] = [
@@ -527,6 +527,98 @@ export const db = {
     };
     list.push(newMember);
     setLocalItem("team_members", list);
+
+    // Sync & register automatically in Supabase if configured
+    if (isSupabaseConfigured && supabase) {
+      signUpWithoutSession(
+        memberData.email,
+        memberData.role,
+        memberData.name,
+        memberData.phone
+      ).then(async ({ data, error, tempPassword }) => {
+        if (error) {
+          console.error("Supabase auto-signup failed for enrolled member:", error.message);
+          db.addNotification({
+            title: "Supabase Registration Failed",
+            message: `Could not sign up ${memberData.name} on Supabase: ${error.message}`,
+            type: "error"
+          });
+          return;
+        }
+
+        if (data?.user) {
+          const userId = data.user.id;
+          
+          // Insert into public.profiles with robust fallback for different schemas
+          const newProfile: any = {
+            id: userId,
+            email: memberData.email,
+            name: memberData.name,
+            role: memberData.role,
+            phone: memberData.phone || null,
+            status: "active"
+          };
+
+          const { error: profileErr } = await supabase.from("profiles").upsert(newProfile);
+          
+          if (profileErr) {
+            console.warn("Standard profiles upsert failed, attempting schema-fallback:", profileErr.message);
+            // Schema-fallback: Try full_name column & lowercased role if table columns differ
+            const fallbackRole = memberData.role.toLowerCase();
+            const fallbackProfile: any = {
+              id: userId,
+              full_name: memberData.name,
+              role: memberData.role
+            };
+            
+            try {
+              const { error: fbErr } = await supabase.from("profiles").upsert(fallbackProfile);
+              if (fbErr) {
+                // Try lowercased role
+                fallbackProfile.role = fallbackRole;
+                const { error: fbErr2 } = await supabase.from("profiles").upsert(fallbackProfile);
+                if (fbErr2) {
+                  console.error("All profiles table insertion fallbacks failed:", fbErr2.message);
+                }
+              }
+            } catch (e) {
+              console.error("All profiles table insertion fallbacks threw:", e);
+            }
+          }
+
+          // Insert into public.team_members
+          const { error: teamErr } = await supabase.from("team_members").insert({
+            profile_id: userId,
+            name: memberData.name,
+            role: memberData.role,
+            email: memberData.email,
+            phone: memberData.phone || null,
+            status: "active"
+          });
+
+          if (teamErr) {
+            console.error("Supabase team_members table insert failed:", teamErr.message);
+          } else {
+            console.log("Supabase team_members insert succeeded!");
+          }
+
+          // Notify the admin about the temporary password
+          db.addNotification({
+            title: "Staff Enrolled & Registered",
+            message: `${memberData.name} (${memberData.role}) enrolled successfully! Temp Password: ${tempPassword}`,
+            type: "success"
+          });
+        }
+      }).catch(err => {
+        console.error("Supabase auto-signup unexpected exception:", err);
+        db.addNotification({
+          title: "Supabase Sync Exception",
+          message: `Unexpected error enrolling ${memberData.name}: ${err?.message || err}`,
+          type: "error"
+        });
+      });
+    }
+
     return newMember;
   },
   updateTeamMember: (id: string, updates: Partial<TeamMember>): TeamMember[] => {
